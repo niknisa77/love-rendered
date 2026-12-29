@@ -39,6 +39,8 @@ function createPortrait(source,pixels,w,h){
     graded[i+2]=Y+(B-Y)*.52-skin*mid*12-rose*4
     const corner= Math.exp(-(((x-370)/15)**2+((y-678)/15)**2))*Math.max(0,1-Y/180)
     graded[i]+=29*corner;graded[i+1]+=26*corner;graded[i+2]+=21*corner
+    const lip=Math.exp(-(((x-335)/24)**2+((y-685)/12)**2))*ease((361-x)/14)*mid
+    graded[i]+=10*lip;graded[i+1]-=8*lip;graded[i+2]+=2*lip
     graded[i+3]=255
   }
   const image=new Uint32Array(graded.buffer)
