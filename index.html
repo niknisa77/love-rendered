@@ -10,7 +10,7 @@ function createPortrait(source,pixels,w,h){
     [8.6,390,474],[9.8,608,364],[10.9,793,498],[12,818,710],[13.25,803,798],
     [14.8,626,819],[16,913,1070],[17.4,717,1284],[18.8,246,1235],
     [19.8,91,1022],[21,163,526],[21.8,177,514],[22.4,141,549],
-    [23,47,843],[24.5,224,830],[26,407,838],[26.6,286,787],[27.3,-115,674],[30,-215,500]]
+    [23,47,843],[24.5,224,830],[26,407,838],[26.6,210,700],[27.3,111,592],[29,157,506],[30,157,506]]
   function flight(t){
     t=max(0,min(30,t))
     let j=0
@@ -387,7 +387,7 @@ function createPortrait(source,pixels,w,h){
       else if(r>.78)glow(X,Y,3,83*v)
       else dot(X,Y,150*v)
     }
-    if(t>13.9)garden(t)
+    
     wake(t)
     for(const [age,p,r,l] of trail){
       if(age>t)continue
@@ -399,9 +399,9 @@ function createPortrait(source,pixels,w,h){
       else dot(X,Y,v)
     }
     const [x,y]=flight(t)
-    if(t<27.4)butterfly(x,y,seconds)
+    butterfly(x,y,t>28?28+ease((t-28)/2)*.55:t)
     // Draw the name in gold, with a glint following the ink.
-    if(t>23){
+    if(false){
       const pen=390*ease((t-23)/3)
       for(let i=0;i<lettering.length;i+=3){
         const u=lettering[i],v=lettering[i+1]
@@ -417,7 +417,7 @@ function createPortrait(source,pixels,w,h){
 function mount(root){
   root.innerHTML=`
   <style>
-    .wings{position:fixed;inset:0;overflow:hidden;display:grid;place-items:center;background:#000;color:#ffebca;font:17px Georgia,'Times New Roman',serif;isolation:isolate;text-align:center}
+    .wings{position:fixed;inset:0;overflow:hidden;display:grid;place-items:center;background:#083443;color:#ffebca;font:17px Georgia,'Times New Roman',serif;isolation:isolate;text-align:center}
     .wings *{box-sizing:border-box}
     .wings [hidden]{display:none!important}
     .wings figure{position:relative;width:min(100vw,66.6667vh);width:min(100vw,66.6667dvh);margin:0}
@@ -459,8 +459,38 @@ function mount(root){
     const source=ctx.getImageData(0,0,width,height)
     const frame=ctx.createImageData(width,height)
     const engine=createPortrait(source.data,frame.data,width,height)
-    const paint=()=>ctx.putImageData(frame,0,0)
-    function ending(){engine.finish();paint()}
+    const sky=document.createElement('canvas')
+    sky.width=width;sky.height=height
+    const c=sky.getContext('2d')
+    const g=c.createRadialGradient(30,220,0,30,220,1150)
+    ;['#ffcd83','#4eaba4','#125567','#07394c','#042134'].forEach((v,i)=>g.addColorStop(i/4,v))
+    c.fillStyle=g;c.fillRect(0,0,width,height)
+    for(let i=0;i<65;i++){
+      let x=(i*397)%1073,y=(i*i*73)%1500,r=8+i*31%65
+      if(x>240&&x<910&&y>150&&y<1140)continue
+      let a=c.createRadialGradient(x,y,0,x,y,r)
+      a.addColorStop(0,'#ffecb625');a.addColorStop(.85,'#fffad815');a.addColorStop(1,'#fffaca00')
+      c.fillStyle=a;c.fillRect(x-r,y-r,r*2,r*2)
+    }
+    let mask=c.createRadialGradient(493,500,80,493,500,445);mask.addColorStop(0,'#000c');mask.addColorStop(1,'#0000');c.fillStyle=mask;c.fillRect(0,0,1024,1100);let time=30
+    function decorate(d,time){
+      d.save();d.globalCompositeOperation='screen';d.drawImage(sky,0,0)
+      d.globalCompositeOperation='source-over'
+      let shade=d.createLinearGradient(0,1050,0,1536)
+      shade.addColorStop(0,'#02344300');shade.addColorStop(.8,'#053949f5');shade.addColorStop(1,'#095565')
+      d.fillStyle=shade;d.fillRect(0,1050,1024,486)
+      for(let i=0;i<7;i++){
+        d.strokeStyle=i===0?'#ffe5a0':'#ffdf8645';d.lineWidth=i===0?3:1
+        d.beginPath();d.moveTo(-10,1080+i*13);d.bezierCurveTo(340,1430+i*11,790,940+i*10,1040,1140+i*9);d.stroke()
+      }
+      d.globalAlpha=Math.min(1,Math.max(0,(time-19)/3))
+      d.textAlign='center';d.fillStyle='#fff0c8';d.font='italic 126px Georgia,serif'
+      d.fillText('Alam Shah',512,1400)
+      d.font='32px sans-serif';d.fillStyle='#ffe6a9';d.fillText('✦',512,1474)
+      d.restore()
+    }
+    const paint=()=>{ctx.putImageData(frame,0,0);decorate(ctx,time)}
+    function ending(){time=30;engine.finish();paint()}
     function play(exporting=false){
       cancelAnimationFrame(request)
       show(false)
@@ -468,7 +498,7 @@ function mount(root){
       function tick(now){
         if(dead)return
         if(start===undefined)start=now
-        const t=(now-start)/1000
+        const t=(now-start)/700
         if(t>=(30)){
           if(exporting){
             engine.finish();paint()
@@ -478,7 +508,7 @@ function mount(root){
           return
         }
         const index=Math.floor(t*30)
-        if(index!==previous){previous=index;engine.draw(t);paint()}
+        if(index!==previous){previous=index;time=t;engine.draw(t);paint()}
         request=requestAnimationFrame(tick)
       }
       ctx.clearRect(0,0,width,height)
@@ -491,7 +521,7 @@ function mount(root){
       const copy=document.createElement('canvas')
       copy.width=width;copy.height=height
       engine.finish();copy.getContext('2d').putImageData(frame,0,0)
-      download(copy.toDataURL(),'Alam-Shah.png');show(false)
+      decorate(copy.getContext('2d'),30);download(copy.toDataURL(),'Alam-Shah.png');show(false)
     }
     const type=canvas.captureStream && window.MediaRecorder &&
       ['video/mp4','video/webm;codecs=vp9','video/webm'].find(t=>MediaRecorder.isTypeSupported(t))
